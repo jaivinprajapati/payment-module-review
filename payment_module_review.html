@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Payment OS v1.8 — Module Review</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #1a1a1a; font-size: 14px; }
+
+  header { background: #1a1a1a; color: white; padding: 20px 32px; }
+  header h1 { font-size: 18px; font-weight: 600; }
+  header p { font-size: 12px; color: #888; margin-top: 4px; }
+
+  .tabs { display: flex; background: #fff; border-bottom: 1px solid #e5e5e5; padding: 0 32px; }
+  .tab { padding: 14px 20px; cursor: pointer; font-size: 13px; font-weight: 500; color: #666; border-bottom: 3px solid transparent; transition: all 0.15s; }
+  .tab:hover { color: #1a1a1a; }
+  .tab.active { color: #1a1a1a; border-bottom-color: #1a1a1a; }
+  .pane-desc { font-size: 12px; color: #888; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid #e5e5e5; }
+
+  .pane { display: none; padding: 28px 32px; }
+  .pane.active { display: block; }
+
+  .summary { display: flex; gap: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+  .stat { background: #fff; border: 1px solid #e5e5e5; border-radius: 8px; padding: 14px 20px; min-width: 120px; }
+  .stat .num { font-size: 28px; font-weight: 700; line-height: 1; }
+  .stat .label { font-size: 11px; color: #888; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .stat.red .num { color: #dc2626; }
+  .stat.amber .num { color: #d97706; }
+  .stat.green .num { color: #16a34a; }
+  .stat.blue .num { color: #2563eb; }
+  .stat.purple .num { color: #7c3aed; }
+  .stat.gray .num { color: #6b7280; }
+
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; border: 1px solid #e5e5e5; }
+  th { background: #f9f9f9; padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #888; border-bottom: 1px solid #e5e5e5; }
+  td { padding: 10px 14px; border-bottom: 1px solid #f0f0f0; vertical-align: top; line-height: 1.5; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafafa; }
+
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .badge.critical { background: #fef2f2; color: #dc2626; }
+  .badge.medium { background: #fffbeb; color: #d97706; }
+  .badge.new { background: #eff6ff; color: #2563eb; }
+  .badge.modified { background: #fff7ed; color: #ea580c; }
+  .badge.removed { background: #f9fafb; color: #6b7280; }
+  .badge.oos { background: #f5f3ff; color: #7c3aed; }
+  .badge.unclear { background: #f0fdf4; color: #16a34a; }
+  .badge.bug { background: #fef2f2; color: #dc2626; }
+  .badge.gap { background: #fffbeb; color: #d97706; }
+  .badge.contra { background: #eff6ff; color: #2563eb; }
+  .badge.deploy { background: #f5f3ff; color: #7c3aed; }
+  .badge.qa { background: #f0fdf4; color: #16a34a; }
+
+  .section-title { font-size: 13px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin: 28px 0 10px; }
+  .section-title:first-of-type { margin-top: 0; }
+
+  .flag-num { font-weight: 700; color: #1a1a1a; }
+  .scope-tag { font-size: 11px; color: #999; }
+  .detail { font-size: 12px; color: #555; margin-top: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Payment OS v1.8 — Module Review</h1>
+  <p>2026-03-31 · Three-lens analysis: UI Gap · NMR Code · Business Flags</p>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="show('flags')">Business Flags</div>
+  <div class="tab" onclick="show('nmr')">Backend Flow Changes</div>
+  <div class="tab" onclick="show('ui')">UI Gap Analysis</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ TAB 1: UI GAP -->
+<div id="ui" class="pane">
+
+  <div class="pane-desc"><strong>Objective:</strong> Identify what changes for the partner. &nbsp;·&nbsp; <strong>Method:</strong> Inventoried 51 UI features from the production Partner App (Flutter), checked each against Payment OS v1.8 spec + new backend.</div>
+
+  <div class="summary">
+    <div class="stat red"><div class="num">8</div><div class="label">Critical gaps</div></div>
+    <div class="stat amber"><div class="num">11</div><div class="label">Medium gaps</div></div>
+    <div class="stat green"><div class="num">8</div><div class="label">Covered</div></div>
+    <div class="stat gray"><div class="num">51</div><div class="label">Features inventoried</div></div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>#</th><th>Gap</th><th>Type</th><th>Severity</th><th>Scope</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="flag-num">G01</td><td>Single wallet balance → three-balance model (wallet / reserved / available)<div class="detail">Old app shows 1 number. New system requires all 3 prominently.</div></td><td><span class="badge modified">MODIFIED</span></td><td><span class="badge critical">Critical</span></td><td>Payment OS</td></tr>
+      <tr><td class="flag-num">G02</td><td>Withdrawal window UI entirely absent<div class="detail">No day indicator, no daily count, no next withdrawal day. Full new component needed.</div></td><td><span class="badge new">NEW UI</span></td><td><span class="badge critical">Critical</span></td><td>Payment OS</td></tr>
+      <tr><td class="flag-num">G03</td><td>Withdrawal: click-and-confirm → async batch<div class="detail">Old implies immediate. New: REQUESTED → batch (11 PM) → COMPLETED/FAILED. New UX pattern.</div></td><td><span class="badge modified">MODIFIED</span></td><td><span class="badge critical">Critical</span></td><td>Payment OS</td></tr>
+      <tr><td class="flag-num">G04</td><td>Liability ledger — no predecessor in old app<div class="detail">Credits silently drain against liability. Partner sees lower balance with no explanation.</div></td><td><span class="badge new">NEW UI</span></td><td><span class="badge critical">Critical</span></td><td>Payment OS</td></tr>
+      <tr><td class="flag-num">G05</td><td>Deposit ledger — PSF module exists but partial<div class="detail">Missing: DAMAGE_CLAIM, LOSS_RECOVERY, SETTLEMENT_RELEASE, cash status per entry, issued/returned/pending summary.</div></td><td><span class="badge modified">MODIFIED</span></td><td><span class="badge critical">Critical</span></td><td>Payment OS</td></tr>
+      <tr><td class="flag-num">G06</td><td>Single freeze message vs 3 distinct states (HOLD / FROZEN / SETTLING)<div class="detail">Old: one generic warning. New: each state needs distinct message + action. Trust line hardcoded.</div></td><td><span class="badge modified">MODIFIED</span></td><td><span class="badge critical">Critical</span></td><td>Payment OS</td></tr>
+      <tr><td class="flag-num">G07</td><td>Generic withdrawal error vs 5+ specific failure reasons<div class="detail">Wrong day → "insufficient balance". Each reason needs own message.</div></td><td><span class="badge modified">MODIFIED</span></td><td><span class="badge critical">Critical</span></td><td>Payment OS</td></tr>
+      <tr><td class="flag-num">G19</td><td>Exit settlement / SETTLING state — zero UI<div class="detail">Tranche 1 + Tranche 2, POST_EXIT_RECOVERABLE_DUE. No precedent in old app.</div></td><td><span class="badge new">NEW UI</span></td><td><span class="badge critical">Critical</span></td><td>Payment OS</td></tr>
+      <tr><td class="flag-num">G08</td><td>TDS display: 4-field breakdown in old app, zero in new system<div class="detail">actionType 13 breakdown (Total Income / Total TDS / TDS Deducted / TDS Returned) has no new handler.</div></td><td><span class="badge removed">REMOVED</span></td><td><span class="badge medium">Medium</span></td><td>Tax/Comp OS</td></tr>
+      <tr><td class="flag-num">G09</td><td>Add Money via JusPay — no equivalent in new system<div class="detail">Also used as fallback for PSF top-up when wallet insufficient.</div></td><td><span class="badge removed">REMOVED</span></td><td><span class="badge medium">Medium</span></td><td>Unclear</td></tr>
+      <tr><td class="flag-num">G10</td><td>Bill payment from wallet — not in Payment OS<div class="detail">Full bill_payment module + BILL_PAYMENT debit type. No handler in new system.</div></td><td><span class="badge oos">OUT-OF-SCOPE</span></td><td><span class="badge medium">Medium</span></td><td>ISP module</td></tr>
+      <tr><td class="flag-num">G11</td><td>Settlement history: flat list → cycle-structured<div class="detail">New /earnings returns cycle_id + entitlement_breakdown. New UI component needed.</div></td><td><span class="badge modified">MODIFIED</span></td><td><span class="badge medium">Medium</span></td><td>Payment OS</td></tr>
+      <tr><td class="flag-num">G12</td><td>Bonus drill-down routing — Compensation OS dependency<div class="detail">actionType 18/22/23 drill-down routes need remapping to new entitlement_breakdown structure.</div></td><td><span class="badge modified">MODIFIED</span></td><td><span class="badge medium">Medium</span></td><td>Comp OS</td></tr>
+      <tr><td class="flag-num">G13</td><td>PARTNER_SUCCESS_FEE → NETBOX_SECURITY_DEDUCTION rename<div class="detail">Label update + filter rename + cross-ledger link to SECURITY_FROM_WALLET deposit entry.</div></td><td><span class="badge modified">MODIFIED</span></td><td><span class="badge medium">Medium</span></td><td>Payment OS</td></tr>
+      <tr><td class="flag-num">G14</td><td>PENALTY vs FPV_DEDUCTION label mapping<div class="detail">FPV_RELEASED (credit reversal) also has no label in old app.</div></td><td><span class="badge modified">MODIFIED</span></td><td><span class="badge medium">Medium</span></td><td>FPV OS</td></tr>
+      <tr><td class="flag-num">G15</td><td>LOTTERY credit type — undefined in new system</td><td><span class="badge unclear">UNCLEAR</span></td><td><span class="badge medium">Medium</span></td><td>Unclear</td></tr>
+      <tr><td class="flag-num">G16</td><td>BANK_TO_WALLET credit — no equivalent in new system</td><td><span class="badge unclear">UNCLEAR</span></td><td><span class="badge medium">Medium</span></td><td>Unclear</td></tr>
+      <tr><td class="flag-num">G17</td><td>Posture state — in API, decision needed on visibility</td><td><span class="badge new">NEW UI?</span></td><td><span class="badge medium">Medium</span></td><td>Payment OS</td></tr>
+      <tr><td class="flag-num">G18</td><td>FPV_DEDUCTION / FPV_RELEASED — no transaction card labels</td><td><span class="badge new">NEW UI</span></td><td><span class="badge medium">Medium</span></td><td>FPV OS</td></tr>
+    </tbody>
+  </table>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ TAB 2: NMR -->
+<div id="nmr" class="pane">
+
+  <div class="pane-desc"><strong>Objective:</strong> Identify what the system does differently under the hood. &nbsp;·&nbsp; <strong>Method:</strong> Scanned all 35 wiom-tech backend repos for payment flows, compared each against Payment OS v1.8 spec + new module code.</div>
+
+  <div class="summary">
+    <div class="stat blue"><div class="num">17</div><div class="label">New flows</div></div>
+    <div class="stat amber"><div class="num">6</div><div class="label">Modified flows</div></div>
+    <div class="stat purple"><div class="num">9</div><div class="label">Moved to other OS</div></div>
+    <div class="stat gray"><div class="num">14</div><div class="label">Dropped / no home</div></div>
+    <div class="stat red"><div class="num">3</div><div class="label">Critical unaccounted</div></div>
+  </div>
+
+  <div class="section-title">New Flows (17)</div>
+  <table>
+    <thead><tr><th>#</th><th>Flow</th><th>What's New</th></tr></thead>
+    <tbody>
+      <tr><td>N1</td><td>Three-Balance Model</td><td>WALLET_BALANCE + RESERVED_FOR_SETTLEMENT + AVAILABLE_BALANCE. Atomic reservation with settlement lock.</td></tr>
+      <tr><td>N2</td><td>Settlement Batch Cycle</td><td>SETTLEMENT_LOCKED credits wallet in one shot with structured line items. Fixed twice-weekly cadence.</td></tr>
+      <tr><td>N3</td><td>Settlement Correction</td><td>Forward-effective corrections — PAYABLE or RECOVERY_REQUIRED. No equivalent in old.</td></tr>
+      <tr><td>N4</td><td>Liability Ledger</td><td>4 types with 100% auto-drain against future credits.</td></tr>
+      <tr><td>N5</td><td>Carry Fee Processing</td><td>Wallet debited per CUSTODY_CARRY_FEE_ACCRUED; overflow to liability.</td></tr>
+      <tr><td>N6</td><td>Deposit Ledger (8 entry types)</td><td>Formal append-only ledger: INITIAL_DEPOSIT, DEVICE_ISSUED, DEVICE_RETURN_CREDIT, DAMAGE_CLAIM, LOSS_RECOVERY, SECURITY_FROM_WALLET, SECURITY_PAID, SETTLEMENT_RELEASE.</td></tr>
+      <tr><td>N7</td><td>Cross-Ledger Transfer</td><td>Atomic wallet-to-deposit transfer with correlation_id, ACTIVE-only gate.</td></tr>
+      <tr><td>N8</td><td>Exit Settlement (2 Tranches)</td><td>T1 = wallet post-adjustment. T2 = deposit refund minus claims. POST_EXIT_RECOVERABLE_DUE.</td></tr>
+      <tr><td>N9</td><td>Device Write-Off Processing</td><td>Deposit forfeiture + residual liability on DEVICE_WRITE_OFF_CONFIRMED.</td></tr>
+      <tr><td>N10</td><td>Intervention Support Credit</td><td>Wallet credit on COMP_INTERVENTION_SUPPORT_CREATED.</td></tr>
+      <tr><td>N11</td><td>Recovery Queue</td><td>Deferred recovery when correction debit exceeds balance. Auto-drains on future credits.</td></tr>
+      <tr><td>N12</td><td>Withdrawal Fixed Days + Daily Cap</td><td>Tue/Fri only (P175), max 1/day (P176). Settlement-before-withdrawal ordering enforced.</td></tr>
+      <tr><td>N13</td><td>Withdrawal Timeout Sweep</td><td>P192 (48h) forces INITIATED → FAILED. Sweep every 15 min.</td></tr>
+      <tr><td>N14</td><td>Posture-Driven Wallet States</td><td>HOLD, FROZEN, SETTLING — all posture-signal driven. Payment OS never self-initiates.</td></tr>
+      <tr><td>N15</td><td>Settlement Immutability</td><td>Settled transactions immutable. Errors via forward-effective entries only.</td></tr>
+      <tr><td>N16</td><td>Wallet Audit Log</td><td>Full per-mutation log: from_state, balance_before, reserved_before, source_event_id, actor.</td></tr>
+      <tr><td>N17</td><td>Bank Callback Handler</td><td>Handles COMPLETED/FAILED from banking rail. ⚠️ See R12 — dispatch stub not implemented.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="section-title">Modified Flows (6)</div>
+  <table>
+    <thead><tr><th>#</th><th>Flow</th><th>Old</th><th>New</th></tr></thead>
+    <tbody>
+      <tr><td>M1</td><td>Wallet State Machine</td><td>3 states: ACTIVE, BLOCKED, CLOSED. Manual/conditional.</td><td>5 states: ACTIVE, HOLD, FROZEN, SETTLING, CLOSED. All posture-driven.</td></tr>
+      <tr><td>M2</td><td>Withdrawal Flow</td><td>Anytime. Direct Razorpay UPI payout on click. Min ₹500. Max ₹1000/txn.</td><td>Fixed days only. Two-entity model. No min. Daily cap of 1. 48h timeout.</td></tr>
+      <tr><td>M3</td><td>Wallet Credit Mechanism</td><td>~10+ separate per-event API calls per cycle.</td><td>1 SETTLEMENT_LOCKED credit with structured line items.</td></tr>
+      <tr><td>M4</td><td>Security Deposit / PSF</td><td>Wallet → RD wallet. ₹250/device. No formal ledger.</td><td>Formal deposit ledger. ₹20k initial. ₹200/device. Return credits + claims tracked.</td></tr>
+      <tr><td>M5</td><td>Idempotency</td><td>Scattered: per-flow checks, Monitor.Enter lock.</td><td>Centralized: processed_events table keyed by eventId+cspId.</td></tr>
+      <tr><td>M6</td><td>Wallet Freeze</td><td>Multiple ad-hoc triggers: no Razorpay, POD pending, app gate.</td><td>Single trigger: posture signal. Freeze blocks withdrawal only — credits always continue.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="section-title">Removed — Moved to Another OS (9)</div>
+  <table>
+    <thead><tr><th>#</th><th>Flow</th><th>Declared Owner</th></tr></thead>
+    <tbody>
+      <tr><td>R1</td><td>Commission Calculation (fixed per plan×tenure)</td><td>Compensation OS</td></tr>
+      <tr><td>R2</td><td>Rating-Based Incentive</td><td>Compensation OS</td></tr>
+      <tr><td>R3</td><td>Work + Device Bonus</td><td>Compensation OS</td></tr>
+      <tr><td>R4</td><td>Incentive Claim Processing</td><td>Compensation OS</td></tr>
+      <tr><td>R5</td><td>V1/V2 Partner Compensation Models</td><td>Compensation OS</td></tr>
+      <tr><td>R6</td><td>Rohit/Expert Rewards</td><td>Compensation OS</td></tr>
+      <tr><td>R7</td><td>Performance Scoring</td><td>Quality OS</td></tr>
+      <tr><td>R8</td><td>Customer Bill Calculation + Collection</td><td>Customer Billing</td></tr>
+      <tr><td>R9</td><td>ISP Recharge + Commission Trigger</td><td>ISP/Compensation OS</td></tr>
+    </tbody>
+  </table>
+
+  <div class="section-title">Removed — Dropped, No Confirmed Home (14) ⚠️</div>
+  <table>
+    <thead><tr><th>#</th><th>Flow</th><th>Risk</th></tr></thead>
+    <tbody>
+      <tr style="background:#fef2f2"><td>R10</td><td>TDS Deduction on Incentives</td><td><span class="badge critical">CRITICAL — Legal/Compliance</span></td></tr>
+      <tr style="background:#fef2f2"><td>R11</td><td>GST Deduction on ISP Commission</td><td><span class="badge critical">CRITICAL — Statutory obligation</span></td></tr>
+      <tr style="background:#fef2f2"><td>R12</td><td>Actual Banking Rail Dispatch (Razorpay POST /v1/payouts)</td><td><span class="badge critical">CRITICAL — Withdrawal non-functional</span></td></tr>
+      <tr><td>R13</td><td>Razorpay VPA Verification</td><td>Payout destination unvalidated</td></tr>
+      <tr><td>R14</td><td>Razorpay Contact + Fund Account Creation</td><td>No downstream linkage to payout provider</td></tr>
+      <tr><td>R15</td><td>Payout Reversal Handling</td><td>REVERSED state unhandled in new system</td></tr>
+      <tr><td>R16</td><td>Welcome Bonus (₹11)</td><td>Minor. No equivalent.</td></tr>
+      <tr><td>R17</td><td>Min Wallet Balance (₹500) / Max Withdrawal (₹1000)</td><td>Risk controls removed, no replacement gate</td></tr>
+      <tr><td>R18</td><td>Expert/Rohit Separate Wallet</td><td>Fate of expert wallet unresolved</td></tr>
+      <tr><td>R19</td><td>POD Blocker for Wallet</td><td>No posture signal equivalent confirmed</td></tr>
+      <tr><td>R20</td><td>Transaction Category Taxonomy (~20 action types)</td><td>How CSP distinguishes credit types not defined</td></tr>
+      <tr><td>R21</td><td>Multi-User / Team Wallet Balances</td><td>New: single CSP wallet, no team breakdown</td></tr>
+      <tr><td>R22</td><td>Payment Failure Email Notifications</td><td>No operational visibility equivalent</td></tr>
+      <tr><td>R23</td><td>Old + New Coexistence Idempotency</td><td>No double-credit prevention across migration boundary</td></tr>
+    </tbody>
+  </table>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ TAB 3: BUSINESS FLAGS -->
+<div id="flags" class="pane active">
+
+  <div class="pane-desc"><strong>Objective:</strong> Find what's broken or risky within the new system before it ships. &nbsp;·&nbsp; <strong>Method:</strong> Stress-tested every CSP and Wiom scenario against OS spec, Build Spec, backend code, frontend code, API contract, and QA results.</div>
+
+  <div class="summary">
+    <div class="stat red"><div class="num">6</div><div class="label">Critical</div></div>
+    <div class="stat amber"><div class="num">8</div><div class="label">OS design gap</div></div>
+    <div class="stat blue"><div class="num">3</div><div class="label">Spec contradiction</div></div>
+    <div class="stat red"><div class="num">5</div><div class="label">Backend bug</div></div>
+    <div class="stat amber"><div class="num">3</div><div class="label">Frontend gap</div></div>
+    <div class="stat purple"><div class="num">1</div><div class="label">Deploy risk</div></div>
+    <div class="stat green"><div class="num">4</div><div class="label">QA confirmed</div></div>
+  </div>
+
+  <table>
+    <thead><tr><th>#</th><th>Flag</th><th>Why It Matters</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td class="flag-num">1</td><td>Initial 75 devices — no per-device deposit basis for damage/loss claims</td><td>Arbitrary claims at exit create CSP disputes. No basis to determine claim amount for first 75 devices.</td><td><span class="badge gap">OS design gap</span></td></tr>
+      <tr><td class="flag-num">2</td><td>DEVICE_ISSUED and DEVICE_RETURN_CREDIT both increase pool — same ₹200 counted twice</td><td>Pool balance overstated by ₹200 per returned device. Wiom could pay out more than it collected.</td><td><span class="badge gap">OS design gap</span></td></tr>
+      <tr><td class="flag-num">3</td><td>No verification that deposit cash was actually collected at issuance</td><td>Pool overstated if ₹200 never collected. Subsequent claims may exceed what Wiom actually holds.</td><td><span class="badge gap">OS design gap</span></td></tr>
+      <tr style="background:#fef2f2"><td class="flag-num">4</td><td>INITIAL_DEPOSIT (₹20,000) never returned at exit — Tranche 2 formula excludes it</td><td>CSP who paid ₹20k at onboarding gets ₹0 back. Most common CSP profile (≤75 devices). OS says "deposit refund" — formula doesn't deliver it.</td><td><span class="badge critical">CRITICAL</span> <span class="badge contra">Spec contradiction</span></td></tr>
+      <tr style="background:#fef2f2"><td class="flag-num">5</td><td>SECURITY_FROM_WALLET not refunded at exit — Tranche 2 formula excludes it</td><td>CSP's own earned money moved into deposit is permanently locked at exit. Disincentivises cross-ledger transfers.</td><td><span class="badge critical">CRITICAL</span> <span class="badge contra">Spec contradiction</span></td></tr>
+      <tr><td class="flag-num">6</td><td>FPV_DEDUCTION / FPV_RELEASED defined in OS but no handler or input exists</td><td>FPV financial penalties silently unprocessed. Won't appear in ledger if Wiom invokes them.</td><td><span class="badge gap">OS design gap</span></td></tr>
+      <tr><td class="flag-num">7</td><td>ASSET_LIABILITY_SETTLED direction contradiction — OS says PS consumes it, Build Spec says PS emits it</td><td>Integration will silently fail. Write-off settlements won't be recorded downstream.</td><td><span class="badge contra">Spec contradiction</span></td></tr>
+      <tr><td class="flag-num">8</td><td>SECURITY_PAID entry type has no creation mechanism</td><td>Direct UPI payments to security deposit won't appear in ledger. Pool understated.</td><td><span class="badge gap">OS design gap</span></td></tr>
+      <tr><td class="flag-num">9</td><td>Bank rejection after INITIATED consumes daily withdrawal count</td><td>CSP loses their daily slot due to bank-side failure they didn't cause. Can't retry until next withdrawal day.</td><td><span class="badge gap">OS design gap</span></td></tr>
+      <tr><td class="flag-num">10</td><td>Settlement correction PAYABLE on CLOSED wallet — money stranded</td><td>Wiom corrects underpayment after exit → money credited to locked wallet with no withdrawal path.</td><td><span class="badge gap">OS design gap</span></td></tr>
+      <tr><td class="flag-num">11</td><td>SETTLEMENT_LOCKED on SETTLING wallet — Tranche 1 impact undefined</td><td>Tranche 1 payout could be under/over-stated depending on event arrival timing.</td><td><span class="badge gap">OS design gap</span></td></tr>
+      <tr><td class="flag-num">12</td><td>Negative Tranche 2 net not handled</td><td>More claims than returns → negative net. Spec silent on whether this creates liability or errors.</td><td><span class="badge gap">OS design gap</span></td></tr>
+      <tr><td class="flag-num">13</td><td>POST_EXIT_RECOVERABLE_DUE re-entry offset not implemented</td><td>CSP re-onboards with clean slate. Prior debt in closed wallet never read by any process.</td><td><span class="badge gap">OS design gap</span></td></tr>
+      <tr style="background:#fef2f2"><td class="flag-num">14</td><td>Withdrawal day guard missing in POST /withdraw controller <span class="badge qa">QA T-26</span></td><td>CSP gets 202 on Thursday. Request stuck in REQUESTED indefinitely. Believes withdrawal is in progress.</td><td><span class="badge critical">CRITICAL</span> <span class="badge bug">Backend bug</span></td></tr>
+      <tr style="background:#fef2f2"><td class="flag-num">15</td><td>Settlement-in-progress returns REJECTED not DELAYED — FM-PAY-08 violated <span class="badge qa">QA T-34</span></td><td>Valid withdrawal permanently discarded. CSP must manually resubmit. Request not stored, not deferred.</td><td><span class="badge critical">CRITICAL</span> <span class="badge bug">Backend bug</span></td></tr>
+      <tr style="background:#fef2f2"><td class="flag-num">16</td><td>INV-PAY-01 reconciliation guard only catches degenerate case</td><td>Ledger imbalances from missed events, duplicate credits, carry fee errors go undetected.</td><td><span class="badge critical">CRITICAL</span> <span class="badge bug">Backend bug</span></td></tr>
+      <tr><td class="flag-num">17</td><td>WEDNESDAY in withdrawal-days config — not reverted for production <span class="badge deploy">Deploy risk</span></td><td>Wednesday withdrawals queue indefinitely. No CI guard prevents this going live.</td><td><span class="badge bug">Backend bug</span> <span class="badge deploy">Deploy risk</span></td></tr>
+      <tr><td class="flag-num">18</td><td>computeNextWithdrawalDay hardcodes TUESDAY/FRIDAY — ignores PaymentConfig <span class="badge qa">QA T-40</span></td><td>Wrong "next withdrawal day" shown if config changes. CSP plans cash flow around incorrect date.</td><td><span class="badge bug">Backend bug</span></td></tr>
+      <tr><td class="flag-num">19</td><td>Withdraw CTA enabled on non-withdrawal days — P175 not checked by backend</td><td>Button promises action that system will reject. CSP hits 422 with no context.</td><td><span class="badge bug">Backend bug</span></td></tr>
+      <tr style="background:#fef2f2"><td class="flag-num">20</td><td>RC-04/05/06 rate card amounts hardcoded — not config-driven</td><td>Every return credit, damage claim, loss recovery uses fixed paise values. Wrong amounts at scale.</td><td><span class="badge critical">CRITICAL</span> <span class="badge bug">Backend bug</span></td></tr>
+      <tr style="background:#fef2f2"><td class="flag-num">21</td><td>CarryFeeHandler permanently discards carry fee for settlement-overlapping cycles</td><td>"Forward to next cycle" not implemented — fee silently lost. Revenue leak every settlement lock window.</td><td><span class="badge critical">CRITICAL</span> <span class="badge bug">Backend bug</span></td></tr>
+      <tr><td class="flag-num">22</td><td>No bank account check at withdrawal request time <span class="badge qa">QA T-37</span></td><td>CSP with no bank sees 202 success. Fails silently hours later in batch. No actionable guidance.</td><td><span class="badge gap">OS design gap</span></td></tr>
+      <tr><td class="flag-num">23</td><td>Frontend permission hardcoded to OWNER — ADMIN suppression not production-ready</td><td>ADMIN users will see withdraw CTA in production. Control failure risk.</td><td><span class="badge contra">Frontend gap</span></td></tr>
+      <tr><td class="flag-num">24</td><td>Frontend derives CTA disable reason locally — ignores server reason_code</td><td>DAILY_CAP_REACHED shows "next withdrawal: Wednesday". SETTLEMENT_IN_PROGRESS loses correct meaning.</td><td><span class="badge contra">Frontend gap</span></td></tr>
+      <tr><td class="flag-num">25</td><td>Frontend ignores next_withdrawal_day from API — always shows hardcoded "बुधवार"</td><td>Every CSP on every non-withdrawal day sees "Wednesday" regardless of actual schedule.</td><td><span class="badge contra">Frontend gap</span></td></tr>
+    </tbody>
+  </table>
+
+</div>
+
+<script>
+  function show(id) {
+    document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    event.target.classList.add('active');
+  }
+</script>
+
+</body>
+</html>
